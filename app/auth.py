@@ -1,3 +1,4 @@
+# настройка входа: jwt, cookie и fastapi_users
 import os
 import uuid
 
@@ -7,9 +8,8 @@ from fastapi_users.authentication import AuthenticationBackend, CookieTransport,
 from app.models import Users
 from app.usermanager import get_user_manager
 
-# Для локального запуска по HTTP (localhost, 127.0.0.1, IP в локальной сети)
-# COOKIE_SECURE=False. На публичном HTTPS-сервере установите
-# переменную окружения GARTIC_COOKIE_SECURE=true перед запуском.
+
+# на https включаем secure-cookie через переменную окружения
 COOKIE_SECURE = os.getenv('GARTIC_COOKIE_SECURE', 'false').strip().lower() in (
     '1', 'true', 'yes', 'on'
 )
@@ -17,20 +17,22 @@ COOKIE_SECURE = os.getenv('GARTIC_COOKIE_SECURE', 'false').strip().lower() in (
 cookie_transport = CookieTransport(
     cookie_name='gartic',
     cookie_max_age=3600,
-    cookie_domain=None,  # Host-only cookie: одинаково для localhost, 127.0.0.1 и IP
+    # без domain cookie работает и на localhost, и по ip
+    cookie_domain=None,
     cookie_path='/',
     cookie_secure=COOKIE_SECURE,
     cookie_httponly=True,
     cookie_samesite='lax',
 )
 
-SECRET = 'SECRET'  # Не использовать такой ключ для реального публичного сервиса.
+SECRET = 'SECRET'
 
 
 def get_jwt_strategy() -> JWTStrategy:
     return JWTStrategy(secret=SECRET, lifetime_seconds=3600)
 
 
+# для "запомнить меня" — долгий токен
 def get_long_lifetime() -> JWTStrategy:
     return JWTStrategy(secret=SECRET, lifetime_seconds=2590000)
 

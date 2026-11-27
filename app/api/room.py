@@ -1,3 +1,4 @@
+# эндпоинты комнат: создать, получить, войти, начать игру
 from uuid import uuid4, UUID
 from fastapi import APIRouter, HTTPException, Depends
 from app.auth import current_user
@@ -38,6 +39,7 @@ async def start_room(room_id: UUID, user: Users = Depends(current_user)):
     if not room:
         raise HTTPException(status_code=404, detail="Room not found")
 
+    # сообщаем всем о старте и сразу раздаём задания
     await connection_manager.broadcast(
         message={
             "type": "game_started",

@@ -1,3 +1,4 @@
+# хранит websocket-подключения и рассылает сообщения
 from http.client import HTTPException
 from uuid import UUID
 
@@ -6,6 +7,7 @@ from starlette.websockets import WebSocket
 
 class ConnectionManager:
     def __init__(self):
+        # room_id -> {user_id: websocket}
         self.rooms = {}
 
     async def connect(self, room_id: UUID, user_id: UUID, websocket: WebSocket):
@@ -33,6 +35,7 @@ class ConnectionManager:
             return
 
         for user_id, connection in self.rooms[room_id].items():
+            # если sender_id передан, ему не отправляем
             if sender_id is None or str(user_id) != sender_id:
                 await connection.send_json(message)
 

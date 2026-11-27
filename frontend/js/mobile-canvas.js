@@ -1,9 +1,4 @@
-/*
- * Адаптивный холст для Gartic Phone.
- * Совместим с существующим game.js: displayCanvas('#drawingArea')
- * и drawingArea.querySelector('canvas').toDataURL('image/png').
- * Работает с мышью, касанием и стилусом (Pointer Events).
- */
+// холст для рисования: кисть, ластик, отмена и очистка
 (function () {
   'use strict';
 
@@ -13,7 +8,7 @@
       console.warn('Контейнер рисования не найден:', selector);
       return;
     }
-    // game.js инициализирует холст один раз. Не создаём копии при повторном вызове.
+
     if (container.querySelector('canvas')) return;
 
     const editor = document.createElement('div');
@@ -67,8 +62,7 @@
     frame.className = 'paint-canvas-frame';
     const canvas = document.createElement('canvas');
     canvas.className = 'paint-canvas';
-    // Постоянный размер буфера: CSS масштабирует только отображение.
-    // При повороте телефона рисунок не исчезает.
+
     canvas.width = 900;
     canvas.height = 600;
     canvas.setAttribute('aria-label', 'Поле рисования');
@@ -82,6 +76,7 @@
     let erasing = false;
     let drawingPointer = null;
     let previousPoint = null;
+    // храним снимки холста, чтобы работала отмена
     const undoStack = [];
     const MAX_UNDO = 10;
 
@@ -152,6 +147,7 @@
       paintWhite();
     });
 
+    // переводим координаты пальца в координаты холста
     function pointFromPointer(event) {
       const rect = canvas.getBoundingClientRect();
       return {
@@ -167,7 +163,8 @@
       ctx.fillStyle = erasing ? '#fff' : brushColor;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      // Размер кисти измеряется в видимых CSS-пикселях, а не пикселях буфера.
+
+      // толщина кисти тоже масштабируется под холст
       ctx.lineWidth = Number(sizeInput.value) * canvas.width / rect.width;
     }
 
@@ -181,7 +178,7 @@
       setupStroke(event);
       const p = pointFromPointer(event);
       previousPoint = p;
-      // Точка при коротком касании (без перемещения пальца).
+
       ctx.beginPath();
       ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, 2 * Math.PI);
       ctx.fill();
@@ -212,8 +209,7 @@
 
     paintWhite();
 
-    // game.js делает clearRect при каждом новом задании. После этого
-    // восстанавливаем белый фон и сбрасываем историю отмены между раундами.
+    // когда начинается новый раунд, чистим холст
     const block = container.closest('#draw-task-block');
     if (block && typeof MutationObserver !== 'undefined') {
       new MutationObserver(() => {

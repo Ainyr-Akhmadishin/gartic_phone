@@ -1,3 +1,4 @@
+# логика игры: комнаты, цепочки ходов, фазы и раунды
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -71,6 +72,7 @@ class GameManager:
         if room.status != "waiting":
             return None
 
+        # раундов столько же, сколько игроков
         players_count = len(room.players)
         room.max_rounds = players_count
 
@@ -101,6 +103,7 @@ class GameManager:
         if user_key not in room.chain:
             room.chain[user_key] = []
 
+        # кладём ход в цепочку игрока и в историю автора
         room.chain[user_key].append(item)
 
         if item.original_owner:
@@ -126,12 +129,15 @@ class GameManager:
             return None
 
         index_player = room.players.index(user_id)
+
+        # игроки идут по кругу, поэтому предыдущий считается по модулю
         prev_index = (index_player - 1 + len(room.players)) % len(room.players)
         return room.players[prev_index]
 
     async def get_next_player(self, room: Room, user_id: UUID):
         if user_id not in room.players:
             return None
+
 
         index_player = room.players.index(user_id)
         next_index = (index_player + 1) % len(room.players)
@@ -149,6 +155,7 @@ class GameManager:
         if prev_user is None:
             return None
 
+        # задание строим по последнему ходу предыдущего игрока
         prev_chain = room.chain.get(str(prev_user), [])
 
         if not prev_chain:
@@ -209,6 +216,7 @@ class GameManager:
         if not room:
             return None
 
+        # фазы чередуются, пока не кончатся раунды
         if room.phase == "writing":
             room.round = 2
             room.phase = "drawing"
@@ -229,6 +237,7 @@ class GameManager:
             else:
                 room.phase = "drawing"
 
+        # новый раунд — снова никто не готов
         room.ready_players = []
 
         await self.save_room(room)

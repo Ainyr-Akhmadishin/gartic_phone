@@ -1,4 +1,8 @@
 .venv/
-.idea/
 __pycache__/
-*.pyc
+*.py[cod]
+
+.idea/
+
+*.db
+.env

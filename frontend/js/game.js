@@ -1,3 +1,4 @@
+// страница игры: лобби, websocket, ходы и результаты
 const urlParams = new URLSearchParams(window.location.search);
 const roomId = urlParams.get('room')?.trim();
 
@@ -6,7 +7,6 @@ if (!roomId || roomId === 'undefined') {
   window.location.href = 'profile.html';
 }
 
-// DOM-элементы
 const lobbySection       = document.querySelector('#lobby-section');
 const gameSection        = document.querySelector('#game-section');
 const resultsSection     = document.querySelector('#results-section');
@@ -37,7 +37,6 @@ let ws = null;
 
 roomCodeInput.value = roomId;
 
-// Утилиты
 async function loadCurrentUser() {
   const res = await fetch('/users/me', { credentials: 'include' });
   if (!res.ok) {
@@ -65,10 +64,9 @@ function initCanvas() {
   }
 }
 
-// WebSocket
 function connectWebSocket() {
   const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  // Подключаемся к тому же хосту, на котором открыт сайт
+
   const wsUrl = `${wsProtocol}//${window.location.host}/ws/${roomId}?user_id=${myUserId}`;
 
   ws = new WebSocket(wsUrl);
@@ -87,6 +85,7 @@ function connectWebSocket() {
     }
 
     if (data.type === 'task') {
+      // сбрасываем прошлое задание перед новым
       statusMessage.textContent = '';
       submitTaskBtn.disabled = false;
       submitTaskBtn.style.display = 'block';
@@ -139,6 +138,7 @@ function connectWebSocket() {
   };
 
   submitTaskBtn.addEventListener('click', () => {
+    // в зависимости от фазы отправляем текст или рисунок
     let payload = {};
     if (currentPhase === 'writing' || currentPhase === 'describing') {
       const text = gameInput.value.trim();
@@ -160,7 +160,6 @@ function connectWebSocket() {
   });
 }
 
-// Старт игры
 startGameBtn.addEventListener('click', async () => {
   try {
     const response = await fetch(`/game/rooms/${roomId}/start`, { method: 'POST', credentials: 'include' });
@@ -170,7 +169,6 @@ startGameBtn.addEventListener('click', async () => {
   }
 });
 
-// Лобби
 async function fetchRoomData() {
   try {
     const res = await fetch(`/game/rooms/${roomId}`, { credentials: 'include' });
@@ -194,6 +192,7 @@ async function fetchRoomData() {
       playersList.append(card);
     });
 
+    // кнопку старта видит только создатель
     if (room.creator_id && String(room.creator_id) === String(myUserId)) {
       startGameBtn.style.display = 'inline-block';
       waitingText.style.display = 'none';
@@ -204,15 +203,12 @@ async function fetchRoomData() {
   } catch (e) { console.error(e); }
 }
 
-// Результаты
 async function getPlayerNames() {
   const names = new Map();
   if (myUserId && myUsername) {
     names.set(String(myUserId), myUsername);
   }
 
-  // Этот путь уже используется в profile.js; если сервер его не поддерживает,
-  // истории все равно отобразятся со сокращенными ID остальных игроков.
   try {
     const response = await fetch('/api/players', { credentials: 'include' });
     if (response.ok) {
@@ -286,7 +282,7 @@ async function renderResults(history) {
         continue;
       }
 
-      // Добавляем сообщения по одному, а не скрываем все сразу на странице.
+      // задержка, чтобы сообщения появлялись по очереди
       await new Promise(resolve => setTimeout(resolve, renderedCount === 0 ? 300 : 900));
       thread.append(msgDiv);
       setTimeout(() => msgDiv.classList.add('show'), 30);
@@ -297,7 +293,6 @@ async function renderResults(history) {
 
 backToProfileBtn.addEventListener('click', () => window.location.href = 'profile.html');
 
-// Инициализация
 (async function init() {
   try {
     await loadCurrentUser();
@@ -305,6 +300,7 @@ backToProfileBtn.addEventListener('click', () => window.location.href = 'profile
   } catch (e) {}
 })();
 
+// пока мы в лобби, обновляем список игроков
 setInterval(() => {
   if (lobbySection && !lobbySection.hidden) fetchRoomData();
 }, 2000);

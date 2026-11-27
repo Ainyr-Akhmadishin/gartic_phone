@@ -1,3 +1,4 @@
+// профиль: данные игрока, редактирование и комнаты
 const myProfileCard = document.querySelector('#my-profile-card');
 const allPlayersList = document.querySelector('#all-players-list');
 const editForm = document.querySelector('#edit-form');
@@ -10,14 +11,14 @@ const logoutBtn = document.querySelector('#logout-btn');
 
 let myPlayerData = null;
 
-// Проверка авторизации при загрузке
 async function loadCurrentUser() {
   try {
     const res = await fetch('/users/me', { credentials: 'include' });
     if (!res.ok) throw new Error('Не авторизован');
     return await res.json();
   } catch (error) {
-    // Если куки нет или она истекла, кидает на вход
+
+    // если не авторизован — уходим на вход
     window.location.href = 'index.html';
     throw error;
   }
@@ -54,7 +55,7 @@ editForm.addEventListener('submit', async (e) => {
   const newName = editNameInput.value.trim();
   const newPass = editPassInput.value;
   const updateData = {};
-  
+
   if (newName) updateData.username = newName;
   if (newPass) updateData.password = newPass;
 
@@ -75,12 +76,11 @@ editForm.addEventListener('submit', async (e) => {
   }
 });
 
-// Загрузка списка всех игроков (если у вас есть эндпоинт /api/players)
 async function loadAllPlayers() {
   try {
     const response = await fetch('/api/players', { credentials: 'include' });
     if (!response.ok) throw new Error('Список игроков недоступен');
-    
+
     const players = await response.json();
     renderPlayers(players);
   } catch (error) {
@@ -118,7 +118,6 @@ searchInput.addEventListener('input', async (e) => {
   } catch (e) {}
 });
 
-// Создание комнаты
 createRoomBtn.addEventListener('click', async () => {
   if (!myPlayerData) return;
   try {
@@ -131,7 +130,6 @@ createRoomBtn.addEventListener('click', async () => {
   }
 });
 
-// Вход в комнату
 joinRoomBtn.addEventListener('click', async () => {
   if (!myPlayerData) return;
   const roomId = prompt('Введите код комнаты:');
@@ -146,7 +144,6 @@ joinRoomBtn.addEventListener('click', async () => {
   }
 });
 
-// Выход из системы
 logoutBtn.addEventListener('click', async (e) => {
   e.preventDefault();
   try {
@@ -157,5 +154,4 @@ logoutBtn.addEventListener('click', async (e) => {
   }
 });
 
-// Старт
 loadMyProfile().then(() => loadAllPlayers());

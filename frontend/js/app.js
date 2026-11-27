@@ -1,4 +1,4 @@
-// Используем относительные пути вместо http://127.0.0.1:8000
+// страница входа: вход, регистрация и проверка авторизации
 const authForm          = document.querySelector('#auth-form');
 const authEmailInput    = document.querySelector('#auth-email');
 const authNameInput     = document.querySelector('#auth-name');
@@ -37,6 +37,7 @@ function showError(message) {
 async function parseErrorResponse(response) {
   try {
     const data = await response.json();
+    // 422 - ошибки валидации, собираем их в один текст
     if (response.status === 422 && Array.isArray(data.detail)) {
       const msgs = data.detail.map(e => {
         const field = e.loc.filter(l => l !== 'body').join('.');
@@ -61,13 +62,12 @@ async function handleLogin() {
     const response = await fetch('/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include', // Обязательно для сохранения куки
+      credentials: 'include',
       body: JSON.stringify({ email, password, remember_me: rememberMe }),
     });
 
     if (!response.ok) throw new Error(await parseErrorResponse(response));
 
-    // Успешный вход — переходим в профиль
     window.location.href = 'profile.html';
   } catch (error) {
     showError(error.message);
@@ -84,7 +84,7 @@ async function handleRegister() {
   if (password.length < 8) return showError('Пароль должен быть не короче 8 символов');
 
   try {
-    // FastAPI Users ожидает username
+
     const payload = { email, password, username, is_active: true, is_superuser: false, is_verified: false };
     const response = await fetch('/auth/register', {
       method: 'POST',
@@ -95,7 +95,6 @@ async function handleRegister() {
 
     if (!response.ok) throw new Error(await parseErrorResponse(response));
 
-    // Сразу логинимся после регистрации
     setAuthMode('login');
     await handleLogin();
   } catch (error) {
@@ -112,7 +111,6 @@ authForm.addEventListener('submit', (event) => {
 tabLogin.addEventListener('click', () => setAuthMode('login'));
 tabRegister.addEventListener('click', () => setAuthMode('register'));
 
-// Проверка, если пользователь уже авторизован
 (async function checkAuth() {
   try {
     const res = await fetch('/users/me', { credentials: 'include' });

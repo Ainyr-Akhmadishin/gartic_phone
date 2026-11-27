@@ -1,3 +1,4 @@
+# websocket игры: принимаем ходы и рассылаем задания
 from uuid import UUID
 
 from fastapi import APIRouter
@@ -8,6 +9,7 @@ from app.game.room import ChainItem, Room
 from app.websocket.manager import connection_manager
 
 
+# раздаём задания -  каждый получает ход предыдущего игрока
 async def distribute_tasks(room: Room):
     for player in room.players:
         if room.phase == "finished":
@@ -18,7 +20,7 @@ async def distribute_tasks(room: Room):
                 ]
                 for owner_id, items in room.history.items()
             }
-            # history_serializable = [item.model_dump() for item in history]
+
 
             await connection_manager.send_personal_message(
                 message={
@@ -83,6 +85,7 @@ async def connection(room_id: UUID, websocket: WebSocket):
             if not room:
                 break
 
+            # ход  принимаем только в подходящую фазу
             message_type = data.get("type")
 
             if message_type == "phrase":
@@ -115,6 +118,7 @@ async def connection(room_id: UUID, websocket: WebSocket):
                 await game_manager.add_to_chain(room_id, user_id, item)
                 await game_manager.set_player_ready(room_id, user_id)
 
+                # когда все сдали — переключаем фазу и рассылаем новые задания
                 if await game_manager.all_players_ready(room_id):
                     updated_room = await game_manager.next_phase(room_id)
 
@@ -155,6 +159,7 @@ async def connection(room_id: UUID, websocket: WebSocket):
                     )
                     continue
 
+                #берём последний ход предыдущего игрока из прошлого раунда
                 source_item = next(
                     (chain_item for chain_item in reversed(prev_chain) if chain_item.round == room.round - 1),
                     None
@@ -229,6 +234,7 @@ async def connection(room_id: UUID, websocket: WebSocket):
                     )
                     continue
 
+                # берём последний ход предыдущего игрока из прошлого раунда
                 source_item = next(
                     (chain_item for chain_item in reversed(prev_chain) if chain_item.round == room.round - 1),
                     None

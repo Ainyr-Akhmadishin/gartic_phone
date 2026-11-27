@@ -1,10 +1,8 @@
-/* Фикс мобильного холста: используем после css/main.css. */
 #game-section, #draw-task-block, #drawingArea {
   min-width: 0;
   max-width: 100%;
 }
 
-/* Убираем фиксированную высоту 400px из main.css. */
 #drawingArea.drawing-area {
   width: 100%;
   height: auto;
@@ -105,7 +103,7 @@
   aspect-ratio: 3 / 2;
   background: white;
   cursor: crosshair;
-  touch-action: none; /* Палец рисует, а не прокручивает страницу внутри холста. */
+  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;

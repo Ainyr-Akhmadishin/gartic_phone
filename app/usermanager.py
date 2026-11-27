@@ -1,3 +1,4 @@
+# менеджер пользователей для fastapi-users
 import uuid
 
 from fastapi import Depends, Request
@@ -9,6 +10,7 @@ from app.models import Users
 SECRET = "SECRET"
 
 
+#срабатывают после регистрации, сброса и подтверждения
 class UserManager(UUIDIDMixin, BaseUserManager[Users, uuid.UUID]):
     reset_password_token_secret = SECRET
     verification_token_secret = SECRET

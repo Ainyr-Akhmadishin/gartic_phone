@@ -1,3 +1,4 @@
+# точка входа: создаём приложение, подключаем роутеры и отдаём frontend
 from starlette.middleware.cors import CORSMiddleware
 
 from app.auth import fastapi_users
@@ -19,6 +20,7 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(lifespan=lifespan)
+# для разработки разрешаем запросы со всех адресов
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
