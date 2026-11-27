@@ -32,6 +32,7 @@ const backToProfileBtn   = document.querySelector('#back-to-profile-btn');
 let currentPhase = '';
 let canvasInitialized = false;
 let myUserId = null;
+let myUsername = '';
 let ws = null;
 
 roomCodeInput.value = roomId;
@@ -46,6 +47,7 @@ async function loadCurrentUser() {
   }
   const me = await res.json();
   myUserId = me.id;
+  myUsername = me.username || me.email || '';
 }
 
 copyRoomBtn.addEventListener('click', () => {
@@ -203,37 +205,73 @@ async function fetchRoomData() {
 }
 
 // Результаты
+async function getPlayerNames() {
+  const names = new Map();
+  if (myUserId && myUsername) {
+    names.set(String(myUserId), myUsername);
+  }
+
+  // Этот путь уже используется в profile.js; если сервер его не поддерживает,
+  // истории все равно отобразятся со сокращенными ID остальных игроков.
+  try {
+    const response = await fetch('/api/players', { credentials: 'include' });
+    if (response.ok) {
+      const players = await response.json();
+      if (Array.isArray(players)) {
+        for (const player of players) {
+          if (player.id && (player.username || player.email)) {
+            names.set(String(player.id), player.username || player.email);
+          }
+        }
+      }
+    }
+  } catch (error) {
+    console.debug('Не удалось получить имена игроков:', error);
+  }
+  return names;
+}
+
 async function renderResults(history) {
   const container = document.querySelector('#results-container');
   container.replaceChildren();
 
   const pageTitle = document.createElement('h2');
-  pageTitle.textContent = 'Сохраненные истории';
+  pageTitle.textContent = 'Сохранённые истории';
   pageTitle.style.textAlign = 'center';
   pageTitle.style.marginBottom = '30px';
   container.append(pageTitle);
+
+  const playerNames = await getPlayerNames();
+  const labels = {
+    phrase: 'Исходная фраза',
+    drawing: 'Рисунок',
+    description: 'Описание рисунка',
+  };
 
   for (const [ownerId, chain] of Object.entries(history)) {
     const thread = document.createElement('div');
     thread.className = 'chat-thread';
     const threadTitle = document.createElement('h3');
-    threadTitle.textContent = `История игрока`;
+    const playerName = playerNames.get(String(ownerId)) || `#${String(ownerId).slice(0, 8)}`;
+    threadTitle.textContent = `История игрока ${playerName}`;
     threadTitle.style.cssText = 'font-size: 22px; color: var(--primary-dark); text-align: center; margin-bottom: 20px;';
     thread.append(threadTitle);
     container.append(thread);
 
-    for (let i = 0; i < chain.length; i++) {
-      const item = chain[i];
+    let renderedCount = 0;
+    for (const item of chain) {
+      if (!labels[item.type]) continue;
+
       const msgDiv = document.createElement('div');
       msgDiv.className = 'chat-message';
       const labelSpan = document.createElement('span');
       labelSpan.className = 'chat-label';
-      labelSpan.textContent = `Шаг ${i + 1}`;
+      labelSpan.textContent = labels[item.type];
 
       if (item.type === 'phrase' || item.type === 'description') {
         const textDiv = document.createElement('div');
         textDiv.className = 'chat-text';
-        textDiv.textContent = item.text;
+        textDiv.textContent = item.text || '';
         msgDiv.append(labelSpan, textDiv);
       } else if (item.type === 'drawing' && item.data) {
         const imgWrapper = document.createElement('div');
@@ -241,11 +279,18 @@ async function renderResults(history) {
         const img = document.createElement('img');
         img.src = item.data;
         img.className = 'chat-image';
+        img.alt = 'Рисунок игрока';
         imgWrapper.append(img);
         msgDiv.append(labelSpan, imgWrapper);
+      } else {
+        continue;
       }
+
+      // Добавляем сообщения по одному, а не скрываем все сразу на странице.
+      await new Promise(resolve => setTimeout(resolve, renderedCount === 0 ? 300 : 900));
       thread.append(msgDiv);
-      setTimeout(() => msgDiv.classList.add('show'), 50);
+      setTimeout(() => msgDiv.classList.add('show'), 30);
+      renderedCount++;
     }
   }
 }
