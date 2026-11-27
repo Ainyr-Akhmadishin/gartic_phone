@@ -1,10 +1,11 @@
 // профиль: данные игрока, редактирование и комнаты
 const myProfileCard = document.querySelector('#my-profile-card');
-const allPlayersList = document.querySelector('#all-players-list');
+const editModal = document.querySelector('#edit-profile-modal');
 const editForm = document.querySelector('#edit-form');
 const editNameInput = document.querySelector('#edit-name');
 const editPassInput = document.querySelector('#edit-password');
-const searchInput = document.querySelector('#search-players');
+const editError = document.querySelector('#edit-error');
+const modalClose = document.querySelector('#modal-close');
 const createRoomBtn = document.querySelector('#create-room-btn');
 const joinRoomBtn = document.querySelector('#join-room-btn');
 const logoutBtn = document.querySelector('#logout-btn');
@@ -17,19 +18,45 @@ async function loadCurrentUser() {
     if (!res.ok) throw new Error('Не авторизован');
     return await res.json();
   } catch (error) {
-
     // если не авторизован — уходим на вход
     window.location.href = 'index.html';
     throw error;
   }
 }
 
+function openEditModal() {
+  if (!myPlayerData) return;
+  editNameInput.value = myPlayerData.username || '';
+  editPassInput.value = '';
+  editError.hidden = true;
+  editModal.hidden = false;
+  document.body.style.overflow = 'hidden';
+  editNameInput.focus();
+}
+
+function closeEditModal() {
+  editModal.hidden = true;
+  document.body.style.overflow = '';
+}
+
 async function loadMyProfile() {
   myPlayerData = await loadCurrentUser();
   myProfileCard.replaceChildren();
 
-  const title = document.createElement('h3');
-  title.textContent = myPlayerData.username || myPlayerData.email;
+  const nameEl = document.createElement('h3');
+  nameEl.className = 'profile-name';
+  nameEl.textContent = myPlayerData.username || myPlayerData.email;
+  nameEl.title = 'Нажмите, чтобы изменить профиль';
+  nameEl.setAttribute('role', 'button');
+  nameEl.setAttribute('tabindex', '0');
+  nameEl.setAttribute('aria-haspopup', 'dialog');
+  nameEl.addEventListener('click', openEditModal);
+  nameEl.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      openEditModal();
+    }
+  });
 
   const list = document.createElement('ul');
   list.className = 'card-props';
@@ -38,14 +65,24 @@ async function loadMyProfile() {
   idLi.textContent = `ID: ${myPlayerData.id}`;
   list.append(idLi);
 
+  if (myPlayerData.email) {
+    const emailLi = document.createElement('li');
+    emailLi.textContent = `Email: ${myPlayerData.email}`;
+    list.append(emailLi);
+  }
+
   if (myPlayerData.wins !== undefined) {
     const winsLi = document.createElement('li');
     winsLi.textContent = `Побед: ${myPlayerData.wins}`;
     list.append(winsLi);
   }
 
-  myProfileCard.append(title, list);
-  editNameInput.value = myPlayerData.username || '';
+  myProfileCard.append(nameEl, list);
+}
+
+function showEditError(message) {
+  editError.textContent = message;
+  editError.hidden = false;
 }
 
 editForm.addEventListener('submit', async (e) => {
@@ -68,54 +105,19 @@ editForm.addEventListener('submit', async (e) => {
     });
 
     if (!res.ok) throw new Error('Не удалось обновить профиль');
-    alert('Профиль обновлён!');
-    editPassInput.value = '';
-    loadMyProfile();
+    closeEditModal();
+    await loadMyProfile();
   } catch (error) {
-    alert(error.message);
+    showEditError(error.message);
   }
 });
 
-async function loadAllPlayers() {
-  try {
-    const response = await fetch('/api/players', { credentials: 'include' });
-    if (!response.ok) throw new Error('Список игроков недоступен');
-
-    const players = await response.json();
-    renderPlayers(players);
-  } catch (error) {
-    allPlayersList.innerHTML = '<p class="empty-state">Список игроков временно недоступен.</p>';
-  }
-}
-
-function renderPlayers(players) {
-  allPlayersList.replaceChildren();
-  if (players.length === 0) {
-    allPlayersList.innerHTML = '<p class="empty-state">Игроки не найдены.</p>';
-    return;
-  }
-
-  players.forEach(player => {
-    const card = document.createElement('article');
-    card.className = 'card';
-    const title = document.createElement('h3');
-    title.textContent = player.username || player.email || `Игрок ${player.id}`;
-    card.append(title);
-    allPlayersList.append(card);
-  });
-}
-
-searchInput.addEventListener('input', async (e) => {
-  const query = e.target.value.toLowerCase().trim();
-  if (query === '') return loadAllPlayers();
-
-  try {
-    const response = await fetch('/api/players', { credentials: 'include' });
-    if (!response.ok) return;
-    const players = await response.json();
-    const filtered = players.filter(p => (p.username || '').toLowerCase().includes(query));
-    renderPlayers(filtered);
-  } catch (e) {}
+modalClose.addEventListener('click', closeEditModal);
+editModal.addEventListener('click', (event) => {
+  if (event.target === editModal) closeEditModal();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !editModal.hidden) closeEditModal();
 });
 
 createRoomBtn.addEventListener('click', async () => {
@@ -154,4 +156,4 @@ logoutBtn.addEventListener('click', async (e) => {
   }
 });
 
-loadMyProfile().then(() => loadAllPlayers());
+loadMyProfile().catch(() => {});

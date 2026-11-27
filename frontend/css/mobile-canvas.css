@@ -1,3 +1,4 @@
+/* доп. стили для холста на мобильных */
 #game-section, #draw-task-block, #drawingArea {
   min-width: 0;
   max-width: 100%;

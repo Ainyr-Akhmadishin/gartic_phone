@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- профиль игрока и игровые комнаты -->
 <html lang="ru">
 <head>
   <meta charset="utf-8">
@@ -21,21 +22,16 @@
       <section class="filters profile-card">
         <h2>Мой профиль</h2>
         <div id="my-profile-card" class="profile-info"></div>
+        <p class="edit-hint">Нажмите на имя, чтобы изменить профиль.</p>
       </section>
 
-      <section class="filters">
-        <h3>Редактировать</h3>
-        <form id="edit-form" class="edit-form">
-          <div class="field">
-            <label for="edit-name">Новое имя</label>
-            <input type="text" id="edit-name" required minlength="2">
-          </div>
-          <div class="field">
-            <label for="edit-password">Новый пароль</label>
-            <input type="password" id="edit-password" minlength="8" placeholder="Не обязательно">
-          </div>
-          <button class="btn" type="submit">Сохранить</button>
-        </form>
+      <section class="filters profile-tips">
+        <h2>Полезно знать</h2>
+        <ul>
+          <li>В комнате должно быть минимум 2 игрока.</li>
+          <li>Раундов столько же, сколько игроков.</li>
+          <li>Код комнаты можно скопировать в лобби.</li>
+        </ul>
       </section>
     </aside>
 
@@ -48,20 +44,43 @@
             <button class="btn btn-secondary" type="button" id="join-room-btn">Присоединиться</button>
           </div>
         </div>
-        <div id="my-friends-list" class="cards">
-          <p class="empty-state">Создайте комнату или присоединитесь к друзьям!</p>
+        <div class="cards">
+          <p class="empty-state">Создайте комнату или присоединитесь по коду.</p>
         </div>
       </section>
 
-      <section class="modes">
-        <h2>Сообщество</h2>
-        <div class="field search-field">
-          <input type="search" id="search-players" placeholder="Найти игрока по нику...">
-        </div>
-        <div id="all-players-list" class="cards"></div>
+      <section class="how-to">
+        <h2>Как играть</h2>
+        <ol>
+          <li>Создайте комнату или присоединитесь к ней по коду.</li>
+          <li>Напишите фразу — её получит следующий игрок.</li>
+          <li>Нарисуйте фразу, которую увидели, и передайте дальше.</li>
+          <li>Опишите рисунок и посмотрите, что получилось в конце.</li>
+        </ol>
       </section>
     </div>
   </main>
+
+  <div class="modal" id="edit-profile-modal" hidden>
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="edit-profile-title">
+      <h2 id="edit-profile-title">Редактировать профиль</h2>
+      <form id="edit-form">
+        <div class="field">
+          <label for="edit-name">Новое имя</label>
+          <input type="text" id="edit-name" required minlength="2" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="edit-password">Новый пароль</label>
+          <input type="password" id="edit-password" minlength="8" autocomplete="new-password" placeholder="Не обязательно">
+        </div>
+        <p class="error" id="edit-error" hidden></p>
+        <div class="modal-actions">
+          <button class="btn" type="submit">Сохранить</button>
+          <button class="btn btn-secondary" type="button" id="modal-close" aria-label="Закрыть">×</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <script src="js/profile.js"></script>
 </body>
