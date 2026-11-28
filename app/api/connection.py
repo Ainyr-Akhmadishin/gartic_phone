@@ -40,6 +40,7 @@ async def distribute_tasks(room: Room):
                 message={
                     "type": "task",
                     "phase": room.phase,
+                    "round": room.round,
                     "task": task
                 },
                 room_id=room.room_id,

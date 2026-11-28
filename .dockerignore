@@ -13,6 +13,7 @@
 
 .env
 .env.*
+docs
 *.db
 *.sqlite3
 *.lnk

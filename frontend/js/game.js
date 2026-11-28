@@ -91,12 +91,12 @@ function connectWebSocket() {
       submitTaskBtn.style.display = 'block';
       gameInput.style.display = 'block';
       submittedTextDisplay.hidden = true;
-      taskImage.style.display = 'none';
+      taskImage.hidden = true;
       textTaskBlock.hidden = true;
       drawTaskBlock.hidden = true;
 
       currentPhase = data.phase;
-      gameRoundDisplay.textContent = `Раунд: ${data.task?.round ?? ''}`;
+      gameRoundDisplay.textContent = `Раунд: ${data.round ?? ''}`;
 
       if (data.phase === 'writing') {
         gamePhaseTitle.textContent = 'Написание фразы';
@@ -107,7 +107,7 @@ function connectWebSocket() {
       } else if (data.phase === 'drawing') {
         gamePhaseTitle.textContent = 'Рисование';
         drawTaskBlock.hidden = false;
-        drawInputLabel.textContent = `Нарисуйте: ${data.task?.text || 'то, что написано'}`;
+        drawInputLabel.textContent = data.task?.text || 'Нарисуйте то, что написано';
         initCanvas();
         const canvas = drawingArea.querySelector('canvas');
         if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
@@ -117,7 +117,7 @@ function connectWebSocket() {
         gameInputLabel.textContent = 'Опишите, что вы видите на картинке:';
         if (data.task?.data || data.task?.image) {
           taskImage.src = data.task.data || data.task.image;
-          taskImage.style.display = 'block';
+          taskImage.hidden = false;
         }
         gameInput.value = '';
         gameInput.focus();
@@ -194,10 +194,10 @@ async function fetchRoomData() {
 
     // кнопку старта видит только создатель
     if (room.creator_id && String(room.creator_id) === String(myUserId)) {
-      startGameBtn.style.display = 'inline-block';
+      startGameBtn.hidden = false;
       waitingText.style.display = 'none';
     } else {
-      startGameBtn.style.display = 'none';
+      startGameBtn.hidden = true;
       waitingText.style.display = 'block';
     }
   } catch (e) { console.error(e); }
