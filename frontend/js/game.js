@@ -208,22 +208,6 @@ async function getPlayerNames() {
   if (myUserId && myUsername) {
     names.set(String(myUserId), myUsername);
   }
-
-  try {
-    const response = await fetch('/api/players', { credentials: 'include' });
-    if (response.ok) {
-      const players = await response.json();
-      if (Array.isArray(players)) {
-        for (const player of players) {
-          if (player.id && (player.username || player.email)) {
-            names.set(String(player.id), player.username || player.email);
-          }
-        }
-      }
-    }
-  } catch (error) {
-    console.debug('Не удалось получить имена игроков:', error);
-  }
   return names;
 }
 

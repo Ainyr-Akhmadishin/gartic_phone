@@ -7,7 +7,9 @@ from fastapi_users import BaseUserManager, UUIDIDMixin
 from app.database import get_db_users
 from app.models import Users
 
-SECRET = "SECRET"
+import os
+
+SECRET = os.getenv("SECRET", "SECRET")
 
 
 #срабатывают после регистрации, сброса и подтверждения

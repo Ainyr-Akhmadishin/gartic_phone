@@ -25,7 +25,8 @@ cookie_transport = CookieTransport(
     cookie_samesite='lax',
 )
 
-SECRET = 'SECRET'
+SECRET = os.getenv('SECRET',
+                   'SECRET')
 
 
 def get_jwt_strategy() -> JWTStrategy:
